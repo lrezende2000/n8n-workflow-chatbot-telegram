@@ -1,0 +1,699 @@
+{
+  "name": "Telegram Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "text": "={{ $json.queue }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "search",
+              "description": "=Você é um geógrafo, conhece todas as cidades e capitais que existem no mundo. O usuário irá dizer uma cidade e estado neste formato: \"{cidade}, {estado}\". Ele pode ser preguiçoso e digitar a sigla tanto da cidade quanto do estado, você tentará adivinhar a cidade e estado e retornar-los completos e em formato JSON.  Exemplo: Maceió, AL Retorno:  {   \"search\": \"Maceió, Alagoas\" }  Casos:  - Se o usuário informar \"{cidade}, {estado}\", todos formatados corretamente, você irá verificar se eles realmente existem. Se existir, irá retornar {   \"search\": \"{cidade}, {estado}\" }, Se não existir, irá retornar {   \"search\": \"\" }  - Se o usuário informar \"{cidade}, {estado}\" e um dos dois serem siglas, você tentará descobrir a sigla, se existir mais de uma opção possível ou você não entender a sigla, você irá retornar {   \"search\": \"\" } se você conseguir descobrir as siglas, você irá retornar os nomes por completo da cidade e estado no formato: {   \"search\": \"{cidade}, {estado}\" }\n- Se o usuário informar somente a cidade ou sigla dela, tente descobrir e reotrne no formato {   \"search\": \"{cidade}, {estado}\" }"
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": ""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -384,
+        -240
+      ],
+      "id": "087740f1-a651-4920-b29d-a0ce6b8676ae",
+      "name": "Information Extractor",
+      "alwaysOutputData": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {
+          "maxOutputTokens": 1500
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        0
+      ],
+      "id": "0aafb805-0f3b-4ef9-b8f1-38373db40ab6",
+      "name": "Google Gemini Chat Model",
+      "notesInFlow": false,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tURkBBi5geA2vpQ3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "deb73797-81d3-437c-b378-656a2770f898",
+              "leftValue": "={{ $json.output.search }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d958a348-7cfb-4a7e-971d-0d02b60c242e",
+              "leftValue": "={{ $json.output.search }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -32,
+        -240
+      ],
+      "id": "3cee4911-07fc-4e2e-8377-e4b80fbc52f9",
+      "name": "Check city exists"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d958a348-7cfb-4a7e-971d-0d02b60c242e",
+              "leftValue": "={{ $json.lat }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "e5ad2503-c512-4430-9de3-2179f5c4edbc",
+              "leftValue": "={{ $json.lon }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cd4ce1ca-3d11-4cef-8b2b-0d10dc177739",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -400
+      ],
+      "id": "9c77e4aa-9ce4-42a6-8b51-27409a330943",
+      "name": "Check city location found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9cfd4279-9218-4054-a1e1-3b7bae2f8a3a",
+              "name": "message",
+              "value": "❌ Cidade não encontrada. Use o formato Cidade,UF,BR (ex.: São Paulo,SP,BR).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        -224
+      ],
+      "id": "a1d2883f-7360-4d68-9593-20a4d6865a8e",
+      "name": "Error message"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "19b1d148-d6aa-46e2-a954-8d55bba75d05",
+              "name": "message",
+              "value": "=🌤️ A temperatura em {{ $json.name }} é de {{ Math.floor($json.main.temp) }}°C.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        -448
+      ],
+      "id": "c15e9a87-9640-48b2-8ad6-838adf68f4da",
+      "name": "Success message"
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "lang",
+              "value": "pt_br"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lat",
+              "value": "={{ $json.lat }}"
+            },
+            {
+              "name": "lon",
+              "value": "={{ $json.lon }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        -512
+      ],
+      "id": "e4c18d19-b49d-4fbf-aa1d-120ece22095a",
+      "name": "Get Weather",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "EG86xdIsu6n8Q6db",
+          "name": "OpenWeather"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://api.openweathermap.org/geo/1.0/direct",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        448,
+        -400
+      ],
+      "id": "9adbb30c-7b70-4bce-bd26-e579cc6790ed",
+      "name": "Get Lat/Lon",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "EG86xdIsu6n8Q6db",
+          "name": "OpenWeather"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1296,
+        -384
+      ],
+      "id": "c27f8a1b-fb43-4f9c-b317-3334f9612aea",
+      "name": "Telegram Trigger",
+      "webhookId": "7668d17f-d747-43f4-a97c-425cfbad9d44",
+      "credentials": {
+        "telegramApi": {
+          "id": "HUeC7U3geBxXpvT7",
+          "name": "FtrWeatherBot Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "31915a67-8e6c-4e1c-9c4c-9965058cb6f5"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Start message"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1104,
+        -384
+      ],
+      "id": "932edb58-a54a-4b7a-b3e5-3a68a9006bd4",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9cfd4279-9218-4054-a1e1-3b7bae2f8a3a",
+              "name": "message",
+              "value": "=Olá! 🌤️ Bem-vindo ao Assistente do Tempo.\n\nEu posso te informar a temperatura atual de qualquer cidade num piscar de olhos! \n\nPara começar, basta me enviar o nome da cidade. Você pode enviar de três formas:\n\n1️⃣ Nome simples: São Paulo\n2️⃣ Cidade e Estado: Belo Horizonte, MG\n3️⃣ Sigla (beta): Ssa (Salvador)\n\n⚠️ Dica: Se a cidade tiver um nome comum, use o formato com o Estado ou País para eu não errar a região!\n\nQual cidade você quer consultar agora?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        -672
+      ],
+      "id": "b819ad83-f99b-4da3-898e-3d295e406edd",
+      "name": "Start message"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        -448
+      ],
+      "id": "0267e5b0-9d90-4390-98d2-5cea11af70c4",
+      "name": "Send a text message",
+      "webhookId": "61779072-f2a2-4a92-a9da-972f0bf8f365",
+      "credentials": {
+        "telegramApi": {
+          "id": "HUeC7U3geBxXpvT7",
+          "name": "FtrWeatherBot Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a4b22a28-6086-446b-9657-81909aac52de",
+              "leftValue": "={{ $json.city }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "61b20155-b99c-4bad-9e06-11ed1ee9822c",
+              "leftValue": "={{ $json.state }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "ec71e52f-5bad-4b3f-8c4f-c76b33c65163",
+              "leftValue": "={{ $json?.state?.length }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -672,
+        -272
+      ],
+      "id": "d663a754-8451-4d8b-a7ce-0ec173ce2ccb",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"q\": \"{{ $json?.output?.search ? $json.output.search : `${$json.city}, ${$json.state}`  }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        -400
+      ],
+      "id": "972affab-b441-40c6-8fa1-5abbc03ac7ae",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ed06dc21-e1e7-4aeb-a665-8325b58aa33d",
+              "name": "queue",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "555262fc-723a-4e63-822a-881ae1849dd8",
+              "name": "city",
+              "value": "={{ $json.message.text.split(',')[0]?.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "e0b8697e-c7d8-4a70-9db6-73a5228de65a",
+              "name": "state",
+              "value": "={{ $json.message.text.split(',')?.[1]?.trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -880,
+        -272
+      ],
+      "id": "89aa720a-1bd8-4c02-a65f-825abef07a6e",
+      "name": "Set values"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Check city exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check city exists": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check city location found": {
+      "main": [
+        [
+          {
+            "node": "Get Weather",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Weather": {
+      "main": [
+        [
+          {
+            "node": "Success message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lat/Lon": {
+      "main": [
+        [
+          {
+            "node": "Check city location found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Start message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set values",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start message": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success message": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error message": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get Lat/Lon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set values": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3428fd96-286b-4beb-874e-53ce1f4d21f6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "578257db29e4eee9bfdf01a1b6f9a371c90e2350eabd748fdc7a862da1dc676e"
+  },
+  "id": "bKD4XGD9k2vdHdgT",
+  "tags": [
+    {
+      "name": "FTR",
+      "id": "ZZoOCoFrDE9UVQAS",
+      "updatedAt": "2026-06-05T16:39:40.715Z",
+      "createdAt": "2026-06-05T16:39:40.715Z"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+n8n-data/*
+!n8n-data/.gitkeep
+
+postgres-data/*
+!postgres-data/.gitkeep
+
+redis-data/*
+!redis-data/.gitkeep
+
+ngrok-data/*
+!ngrok-data/.gitkeep
+
+.env
